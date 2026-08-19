@@ -8,41 +8,57 @@ st.set_page_config(page_title="Deco-POS System", layout="wide", initial_sidebar_
 # --- ADMIN PASSWORD CONFIGURATION ---
 ADMIN_PASSWORD = "0504adn"
 
-# --- CUSTOM CSS FOR 3D THEME & CARDS ---
+# --- DARK THEME STYLING (CosyPOS UI) ---
 st.markdown("""
 <style>
-    /* Card design with 3D shadow and hover effect */
-    .product-card {
-        background: linear-gradient(145deg, #ffffff, #f0f2f5);
-        border-radius: 16px;
-        box-shadow: 6px 6px 14px #c5c7ca, -6px -6px 14px #ffffff;
-        padding: 20px;
+    /* Dark Background Override */
+    .stApp {
+        background-color: #121824;
+        color: #e2e8f0;
+    }
+    
+    /* Category Card Tiles */
+    .cat-card {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 12px;
+        padding: 18px;
         text-align: center;
-        margin-bottom: 15px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #334155;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
     }
-    .product-title {
+    .cat-title {
         font-weight: 700;
-        font-size: 17px;
-        color: #1e293b;
-        margin-top: 8px;
+        font-size: 16px;
+        color: #f8fafc;
     }
-    .product-price {
-        color: #10b981;
-        font-size: 19px;
-        font-weight: 800;
-        margin: 6px 0;
+    
+    /* Product Item Tiles */
+    .item-card {
+        background: #1e293b;
+        border-radius: 14px;
+        padding: 16px;
+        border: 1px solid #334155;
+        margin-bottom: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     }
-    .product-stock {
-        font-size: 13px;
-        color: #64748b;
+    .item-title {
+        font-weight: 600;
+        font-size: 15px;
+        color: #ffffff;
     }
-    .cart-box {
-        background: #ffffff;
+    .item-price {
+        font-weight: 700;
+        font-size: 16px;
+        color: #38bdf8;
+        margin: 4px 0 10px 0;
+    }
+
+    /* Right Side Order Summary Panel */
+    .order-panel {
+        background: #1e293b;
         border-radius: 16px;
         padding: 20px;
-        box-shadow: 4px 4px 12px rgba(0,0,0,0.08);
-        border: 1px solid #e2e8f0;
+        border: 1px solid #334155;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -55,7 +71,7 @@ if "user_role" not in st.session_state:
 if "username" not in st.session_state:
     st.session_state.username = None
 if "cart" not in st.session_state:
-    st.session_state.cart = []
+    st.session_state.cart = {}
 
 # --- INITIALIZE DATA STRUCTURES ---
 if "categories" not in st.session_state:
@@ -68,11 +84,6 @@ if "customers" not in st.session_state:
         {"ID": 101, "Name": "Walk-in Customer", "Phone": "-", "Address": "Dar es Salaam", "Total Purchase": 0.0, "Total Paid": 0.0, "Total Due": 0.0}
     ])
 
-if "suppliers" not in st.session_state:
-    st.session_state.suppliers = pd.DataFrame([
-        {"ID": 201, "Name": "Deco-Mix Factory", "Phone": "+255788112233", "Address": "Dar es Salaam", "Is Active": True}
-    ])
-
 if "inventory" not in st.session_state:
     st.session_state.inventory = pd.DataFrame([
         {"ID": 1, "Serial Number": "DM-001", "Product Name": "Deco-Mix Wall Putty Texture", "Category": "Wall Putty & Plaster", "Buy Price": 18000.0, "Sell Price": 25000.0, "Qty": 100, "Icon": "🧱"},
@@ -81,7 +92,12 @@ if "inventory" not in st.session_state:
 
 if "sales" not in st.session_state:
     st.session_state.sales = pd.DataFrame([
-        {"Invoice No": "INV-1001", "Customer": "Walk-in Customer", "Product": "Deco-Mix Wall Putty Texture", "Total Items": 2, "Subtotal": 50000.0, "Discount": 0.0, "Grand Total": 50000.0, "Paid Amount": 50000.0, "Due Amount": 0.0, "Payment Method": "Lipa Kwa Simu (M-Pesa)", "Date": str(datetime.date.today())}
+        {"Invoice No": "INV-1001", "Customer": "Walk-in Customer", "Product": "Deco-Mix Wall Putty Texture x2", "Total Items": 2, "Subtotal": 50000.0, "Discount": 0.0, "Grand Total": 50000.0, "Paid Amount": 50000.0, "Due Amount": 0.0, "Payment Method": "Lipa Kwa Simu (M-Pesa)", "Date": str(datetime.date.today())}
+    ])
+
+if "suppliers" not in st.session_state:
+    st.session_state.suppliers = pd.DataFrame([
+        {"ID": 201, "Name": "Deco-Mix Factory", "Phone": "+255788112233", "Address": "Dar es Salaam", "Is Active": True}
     ])
 
 if "purchases" not in st.session_state:
@@ -105,27 +121,26 @@ if "activity_logs" not in st.session_state:
     ])
 
 # ----------------------------------------------------
-# LOGIN SCREEN
+# LOGIN PORTAL
 # ----------------------------------------------------
 if not st.session_state.logged_in:
-    st.title("🔑 Deco-POS Login Portal")
-    st.subheader("Select your user account to sign in")
+    st.title("🔑 Deco-POS Portal")
+    st.subheader("Sign in to access POS System")
 
     col1, col2 = st.columns(2)
     with col1:
-        role = st.selectbox("Select Account Role", ["Cashier (Staff)", "Admin / Manager"])
+        role = st.selectbox("Account Role", ["Cashier (Staff)", "Admin / Manager"])
         user_name_input = st.text_input("Staff Name", "Cashier 1" if role == "Cashier (Staff)" else "Admin User")
         
     with col2:
-        pin = st.text_input("Enter Passcode / Password", type="password")
+        pin = st.text_input("Passcode / Password", type="password")
 
-    if st.button("Sign In to Deco-POS", use_container_width=True):
+    if st.button("Sign In", use_container_width=True, type="primary"):
         if role == "Admin / Manager":
             if pin == ADMIN_PASSWORD:
                 st.session_state.logged_in = True
                 st.session_state.user_role = "Admin"
                 st.session_state.username = user_name_input
-                st.success("Admin login successful!")
                 st.rerun()
             else:
                 st.error("Incorrect Admin Password! Access Denied.")
@@ -139,20 +154,20 @@ else:
     # ----------------------------------------------------
     # LOGGED IN INTERFACE
     # ----------------------------------------------------
-    st.sidebar.markdown("### 🏢 DECO-POS SYSTEM")
-    st.sidebar.caption(f"Logged in as: **{st.session_state.username}** ({st.session_state.user_role})")
+    st.sidebar.markdown("### 🏢 DECO-POS")
+    st.sidebar.caption(f"User: **{st.session_state.username}** ({st.session_state.user_role})")
 
-    if st.sidebar.button("🚪 Logout / Switch User"):
+    if st.sidebar.button("🚪 Switch User"):
         st.session_state.logged_in = False
         st.session_state.user_role = None
         st.session_state.username = None
-        st.session_state.cart = []
+        st.session_state.cart = {}
         st.rerun()
 
     if st.session_state.user_role == "Admin":
         nav_options = [
+            "🖥️ Dark POS Terminal",
             "📊 Dashboard",
-            "🧱 3D POS Register",
             "📋 Sales List",
             "👥 Customers",
             "📦 Stock Inventory",
@@ -169,20 +184,135 @@ else:
         ]
     else:
         nav_options = [
-            "🧱 3D POS Register",
+            "🖥️ Dark POS Terminal",
             "📋 Sales List",
             "👥 Customers"
         ]
 
-    menu = st.sidebar.radio("MAIN NAVIGATION", nav_options)
+    menu = st.sidebar.radio("NAVIGATION", nav_options)
 
     # ----------------------------------------------------
-    # 1. DASHBOARD OVERVIEW
+    # DARK POS TERMINAL (CosyPOS Style)
     # ----------------------------------------------------
-    if menu == "📊 Dashboard":
+    if menu == "🖥️ Dark POS Terminal":
+        col_main, col_order = st.columns([2.3, 1.2])
+
+        # LEFT SIDE: CATEGORIES & PRODUCT TILE CARDS
+        with col_main:
+            st.text_input("🔍 Search products...", placeholder="Type product name or serial number")
+            
+            st.markdown("##### Categories")
+            cat_c1, cat_c2, cat_c3 = st.columns(3)
+            with cat_c1:
+                st.markdown("<div class='cat-card'><div class='cat-title'>🧱 Wall Putty</div></div>", unsafe_allow_html=True)
+            with cat_c2:
+                st.markdown("<div class='cat-card'><div class='cat-title'>🏗️ Plaster</div></div>", unsafe_allow_html=True)
+            with cat_c3:
+                st.markdown("<div class='cat-card'><div class='cat-title'>🎨 All Coatings</div></div>", unsafe_allow_html=True)
+
+            st.markdown("<br>", unsafe_allow_html=True)
+            st.markdown("##### Products")
+
+            items = st.session_state.inventory.to_dict("records")
+            grid_cols = st.columns(2)
+
+            for idx, item in enumerate(items):
+                col_i = idx % 2
+                with grid_cols[col_i]:
+                    st.markdown(f"""
+                    <div class="item-card">
+                        <div class="item-title">{item['Icon']} {item['Product Name']}</div>
+                        <div class="item-price">TZS {item['Sell Price']:,.0f}</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+                    btn_c1, btn_c2, btn_c3 = st.columns([1, 1, 1])
+                    item_id = item['ID']
+                    current_qty = st.session_state.cart.get(item_id, {}).get("qty", 0)
+
+                    with btn_c1:
+                        if st.button("➖", key=f"sub_{item_id}"):
+                            if item_id in st.session_state.cart:
+                                st.session_state.cart[item_id]["qty"] -= 1
+                                if st.session_state.cart[item_id]["qty"] <= 0:
+                                    del st.session_state.cart[item_id]
+                                st.rerun()
+
+                    with btn_c2:
+                        st.markdown(f"<div style='text-align: center; font-weight: bold; padding-top: 5px;'>{current_qty}</div>", unsafe_allow_html=True)
+
+                    with btn_c3:
+                        if st.button("➕", key=f"add_{item_id}"):
+                            if item_id not in st.session_state.cart:
+                                st.session_state.cart[item_id] = {"item": item, "qty": 1}
+                            else:
+                                st.session_state.cart[item_id]["qty"] += 1
+                            st.rerun()
+
+        # RIGHT SIDE: ORDER PANEL SUMMARY
+        with col_order:
+            st.markdown("<div class='order-panel'>", unsafe_allow_html=True)
+            st.subheader("Order Summary")
+            
+            cust_name = st.selectbox("Customer", st.session_state.customers["Name"].tolist())
+            st.markdown("---")
+
+            subtotal = 0.0
+            total_items = 0
+
+            if not st.session_state.cart:
+                st.caption("No items added yet. Click ➕ on any product.")
+            else:
+                for k, v in list(st.session_state.cart.items()):
+                    item_obj = v["item"]
+                    qty_val = v["qty"]
+                    line_total = qty_val * item_obj["Sell Price"]
+                    subtotal += line_total
+                    total_items += qty_val
+                    
+                    st.markdown(f"**{item_obj['Product Name']}** x{qty_val}")
+                    st.caption(f"TZS {line_total:,.0f}")
+                    st.markdown("---")
+
+            st.write(f"Subtotal: **TZS {subtotal:,.0f}**")
+            discount = st.number_input("Discount (TZS)", min_value=0.0, value=0.0)
+            grand_total = max(0.0, subtotal - discount)
+            st.markdown(f"### Total: TZS {grand_total:,.0f}")
+
+            st.markdown("##### Payment Method")
+            pay_method = st.radio(
+                "Mode",
+                ["Cash", "Bank Transfer", "Lipa Kwa Simu (M-Pesa)"],
+                label_visibility="collapsed"
+            )
+
+            paid_amt = st.number_input("Paid Amount (TZS)", min_value=0.0, value=grand_total)
+
+            if st.button("Place Order", use_container_width=True, type="primary"):
+                if not st.session_state.cart:
+                    st.error("Cart is empty!")
+                else:
+                    due_amt = max(0.0, grand_total - paid_amt)
+                    inv_no = f"INV-{len(st.session_state.sales) + 1001}"
+                    
+                    new_sale = {
+                        "Invoice No": inv_no, "Customer": cust_name, "Product": f"{total_items} Items",
+                        "Total Items": total_items, "Subtotal": subtotal, "Discount": discount,
+                        "Grand Total": grand_total, "Paid Amount": paid_amt, "Due Amount": due_amt,
+                        "Payment Method": pay_method, "Date": str(datetime.date.today())
+                    }
+                    st.session_state.sales = pd.concat([st.session_state.sales, pd.DataFrame([new_sale])], ignore_index=True)
+                    st.session_state.cart = {}
+                    st.success(f"Order {inv_no} placed successfully!")
+                    st.rerun()
+
+            st.markdown("</div>", unsafe_allow_html=True)
+
+    # ----------------------------------------------------
+    # OTHER PAGES
+    # ----------------------------------------------------
+    elif menu == "📊 Dashboard":
         st.title("System Dashboard Overview")
-        st.markdown("---")
-
         col1, col2, col3, col4, col5 = st.columns(5)
         total_sales_val = st.session_state.sales["Grand Total"].sum()
         total_stock_qty = st.session_state.inventory["Qty"].sum()
@@ -190,106 +320,9 @@ else:
         col1.metric("TODAY SALES", f"TZS {total_sales_val:,.0f}")
         col2.metric("CUSTOMER DUE", "TZS 0")
         col3.metric("SUPPLIER DUE", "TZS 0")
-        col4.metric("STOCK UNITS", f"{total_stock_qty} Bags/Pcs")
-        col5.metric("TOTAL EXPENSES", "TZS 50,000")
+        col4.metric("STOCK UNITS", f"{total_stock_qty} Pcs")
+        col5.metric("EXPENSES", "TZS 50,000")
 
-        st.markdown("---")
-
-        c1, c2 = st.columns([2, 1])
-        with c1:
-            st.subheader("📈 Sales Analytics")
-            st.line_chart(st.session_state.sales.set_index("Date")["Grand Total"])
-
-        with c2:
-            st.subheader("📊 Stock Status")
-            st.bar_chart(st.session_state.inventory.set_index("Product Name")["Qty"])
-
-    # ----------------------------------------------------
-    # 2. 3D POS REGISTER (GRID CARD THEME)
-    # ----------------------------------------------------
-    elif menu == "🧱 3D POS Register":
-        st.title("🧱 Point of Sale — Product Catalog")
-
-        col_catalog, col_cart = st.columns([2.2, 1.2])
-
-        # LEFT COLUMN: 3D PRODUCT TILES
-        with col_catalog:
-            st.subheader("Product Inventory")
-            
-            # Grid of 2 items per row
-            items = st.session_state.inventory.to_dict("records")
-            cols = st.columns(2)
-            
-            for idx, item in enumerate(items):
-                col_idx = idx % 2
-                with cols[col_idx]:
-                    st.markdown(f"""
-                    <div class="product-card">
-                        <div style="font-size: 40px;">{item.get('Icon', '🧱')}</div>
-                        <div class="product-title">{item['Product Name']}</div>
-                        <div class="product-price">TZS {item['Sell Price']:,.0f}</div>
-                        <div class="product-stock">Stock Available: <b>{item['Qty']} Pcs</b></div>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    if st.button(f"➕ Add to Invoice", key=f"add_{item['ID']}", use_container_width=True):
-                        st.session_state.cart.append(item)
-                        st.toast(f"Added {item['Product Name']} to Cart!")
-
-        # RIGHT COLUMN: CHECKOUT CART
-        with col_cart:
-            st.markdown("<div class='cart-box'>", unsafe_allow_html=True)
-            st.subheader("🛒 Current Invoice")
-            
-            cust_name = st.selectbox("Select Customer", st.session_state.customers["Name"].tolist())
-            
-            if len(st.session_state.cart) == 0:
-                st.info("No products selected yet. Click 'Add to Invoice' on a product.")
-                subtotal = 0.0
-            else:
-                cart_df = pd.DataFrame(st.session_state.cart)
-                st.dataframe(cart_df[["Product Name", "Sell Price"]], use_container_width=True)
-                subtotal = cart_df["Sell Price"].sum()
-                
-                if st.button("🗑️ Clear Cart"):
-                    st.session_state.cart = []
-                    st.rerun()
-
-            st.markdown("---")
-            st.write(f"**Subtotal:** TZS {subtotal:,.0f}")
-            discount = st.number_input("Discount (TZS)", min_value=0.0, value=0.0)
-            grand_total = max(0.0, subtotal - discount)
-            st.markdown(f"### **Total:** TZS {grand_total:,.0f}")
-
-            pay_method = st.selectbox(
-                "Payment Method",
-                ["Bank Transfer", "Cash", "Lipa Kwa Simu (M-Pesa)"]
-            )
-            paid_amt = st.number_input("Paid Amount (TZS)", min_value=0.0, value=grand_total)
-
-            if st.button("✅ Complete Sale", use_container_width=True, type="primary"):
-                if len(st.session_state.cart) == 0:
-                    st.error("Cannot process an empty sale!")
-                else:
-                    due_amt = max(0.0, grand_total - paid_amt)
-                    inv_no = f"INV-{len(st.session_state.sales) + 1001}"
-                    
-                    # Record Sale
-                    new_sale = {
-                        "Invoice No": inv_no, "Customer": cust_name, "Product": f"{len(st.session_state.cart)} Items",
-                        "Total Items": len(st.session_state.cart), "Subtotal": subtotal, "Discount": discount,
-                        "Grand Total": grand_total, "Paid Amount": paid_amt, "Due Amount": due_amt,
-                        "Payment Method": pay_method, "Date": str(datetime.date.today())
-                    }
-                    st.session_state.sales = pd.concat([st.session_state.sales, pd.DataFrame([new_sale])], ignore_index=True)
-                    st.session_state.cart = []
-                    st.success(f"Invoice {inv_no} created successfully!")
-                    st.rerun()
-            st.markdown("</div>", unsafe_allow_html=True)
-
-    # ----------------------------------------------------
-    # OTHER PAGES
-    # ----------------------------------------------------
     elif menu == "📋 Sales List":
         st.title("📋 All Sales Transactions")
         st.dataframe(st.session_state.sales, use_container_width=True)
